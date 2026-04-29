@@ -1,0 +1,308 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authority Access • Complaint Management</title>
+    <link rel="stylesheet" href="{% static 'complaints/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'complaints/css/admin.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        {
+            % if department_slug=='admin' %
+        }
+
+        :root {
+            --dept-color: #8b5cf6;
+            --dept-icon: '🛡️';
+        }
+
+            {
+            % elif department_slug=='power' %
+        }
+
+        :root {
+            --dept-color: #fb923c;
+            --dept-icon: '⚡';
+        }
+
+            {
+            % elif department_slug=='health' %
+        }
+
+        :root {
+            --dept-color: #2dd4bf;
+            --dept-icon: '🏥';
+        }
+
+            {
+            % elif department_slug=='works' %
+        }
+
+        :root {
+            --dept-color: #60a5fa;
+            --dept-icon: '🏗️';
+        }
+
+            {
+            % else %
+        }
+
+        :root {
+            --dept-color: #8b5cf6;
+            --dept-icon: '🛡️';
+        }
+
+            {
+            % endif %
+        }
+
+        .admin-login-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background:
+                radial-gradient(circle at 12% 12%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 42%),
+                linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+            font-family: 'Inter', sans-serif;
+            color: #111827;
+        }
+
+        .admin-login-card {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
+            padding: 2rem;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 1.6rem;
+        }
+
+        .login-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 1rem;
+            background: color-mix(in srgb, var(--dept-color) 14%, white);
+            border: 1px solid color-mix(in srgb, var(--dept-color) 45%, white);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .login-header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin: 0 0 0.35rem;
+            letter-spacing: -0.02em;
+        }
+
+        .login-header p {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .login-form {
+            margin-top: 1.2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.45rem;
+            letter-spacing: 0.01em;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.78rem 0.95rem;
+            font-size: 0.9375rem;
+            border: 1px solid #dbe1ea;
+            border-radius: 10px;
+            transition: all 0.2s;
+            box-sizing: border-box;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--dept-color);
+            background: white;
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--dept-color) 18%, white);
+        }
+
+        .form-input::placeholder {
+            color: #9ca3af;
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 0.85rem;
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, var(--dept-color) 0%, color-mix(in srgb, var(--dept-color) 70%, #111827) 100%);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 0.7rem;
+        }
+
+        .login-button:hover {
+            filter: brightness(1.02);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px color-mix(in srgb, var(--dept-color) 25%, transparent);
+        }
+
+        .login-button:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            padding: 0.875rem;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 10px;
+            color: #9a3412;
+            font-size: 0.825rem;
+            margin-bottom: 1.1rem;
+            line-height: 1.4;
+        }
+
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.825rem;
+            font-weight: 500;
+            margin-top: 1.05rem;
+            transition: color 0.2s;
+        }
+
+        .back-button:hover {
+            color: var(--dept-color);
+        }
+
+        .back-button svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .dept-badge {
+            display: inline-block;
+            padding: 0.3rem 0.7rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            margin-top: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+
+        @media (max-width: 460px) {
+            .admin-login-screen {
+                padding: 1rem;
+            }
+
+            .admin-login-card {
+                padding: 1.4rem;
+                border-radius: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body class="admin-login-screen">
+    <div class="admin-login-card">
+        <div class="login-header">
+            <div class="login-icon">
+                <span>
+                    {% if department_slug == 'admin' %}🛡️
+                    {% elif department_slug == 'power' %}⚡
+                    {% elif department_slug == 'health' %}🏥
+                    {% elif department_slug == 'works' %}🏗️
+                    {% else %}🛡️{% endif %}
+                </span>
+            </div>
+            <h1>
+                {% if department_label %}
+                {{ department_label }}
+                {% else %}
+                Authority Access
+                {% endif %}
+            </h1>
+            <p>{% if department_label %}Secure access to your operational dashboard{% else %}Secure access for authorized
+                staff{%endif %}</p>
+            {% if department_slug %}
+            <span class="dept-badge">{{ department_slug|upper }}</span>
+            {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'authority_login' %}" class="login-form" novalidate>
+            {% csrf_token %}
+            {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            {% if messages %}
+            <div class="error-message">
+                {% for message in messages %}
+                {{ message }}
+                {% if not forloop.last %}<br>{% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="username" class="form-label">Username</label>
+                <input id="username" name="username" type="text" autofocus required placeholder="Enter your username"
+                    class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input id="password" name="password" type="password" required placeholder="Enter your password"
+                    class="form-input">
+            </div>
+
+            <button type="submit" class="login-button">Sign In</button>
+
+            <a href="{% url 'authority_landing' %}" class="back-button">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Back to Portal
+            </a>
+        </form>
+    </div>
+</body>
+
+</html>

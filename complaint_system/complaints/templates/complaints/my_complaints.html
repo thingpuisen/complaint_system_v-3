@@ -1,0 +1,56 @@
+{% extends 'complaints/base.html' %}
+
+{% block title %}My Complaints{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>My Complaints</h2>
+    {% if complaints %}
+    <table>
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Title</th>
+                <th>Photo</th>
+                <th>Status</th>
+                <th>Submitted</th>
+                <th>Description</th>
+                <th>Chat</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for complaint in complaints %}
+            <tr>
+                <td><strong>{{ complaint.get_category_display }}</strong></td>
+                <td>{{ complaint.title }}</td>
+                <td>
+                    {% if complaint.photo %}
+                    <a href="{{ complaint.photo.url }}" target="_blank" class="photo-link">
+                        <img src="{{ complaint.photo.url }}" alt="Complaint photo" class="photo-thumbnail">
+                    </a>
+                    {% else %}
+                    <span style="color: hsl(var(--muted-foreground));">No photo</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge badge-{{ complaint.status }}">
+                        {{ complaint.get_status_display }}
+                    </span>
+                </td>
+                <td>{{ complaint.created_at|date:"M d, Y H:i" }}</td>
+                <td>{{ complaint.description|truncatewords:20 }}</td>
+                <td>
+                    <a href="{% url 'local_admin_conversation' complaint.id %}" class="btn btn-primary" style="width:auto;padding:0.5rem 0.9rem;font-size:0.8rem;">
+                        Chat with Admin
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>You haven't submitted any complaints yet.</p>
+    <a href="{% url 'submit_complaint' %}" class="btn btn-primary" style="padding:0.75rem 2rem;font-size:0.95rem;font-weight:500;width:auto;min-width:120px;">Submit Your First Complaint</a>
+    {% endif %}
+</div>
+{% endblock %}

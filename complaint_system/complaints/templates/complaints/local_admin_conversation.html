@@ -1,0 +1,212 @@
+{% extends 'complaints/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'complaints/css/admin.css' %}">
+{% endblock %}
+
+{% block title %}Chat with Local Admin{% endblock %}
+
+{% block content %}
+<section class="admin-chat-shell" style="margin-top: 0; margin-bottom: 1rem;">
+    <div class="admin-chat-header">
+        <div>
+            <h2 style="margin: 0 0 0.25rem 0; font-size: 1.1rem;">Chat</h2>
+            <div class="admin-chat-subtitle">
+                Complaint:
+                <strong style="color: var(--admin-text);">{{ complaint.title }}</strong>
+            </div>
+        </div>
+        <div class="admin-chat-header-right">
+            <span id="admin-chat-unread-badge" class="admin-chat-badge" style="display:none;"></span>
+        </div>
+    </div>
+
+    <div id="admin-chat-messages" class="admin-chat-messages" aria-live="polite">
+        {% if conversation_messages %}
+            {% for message in conversation_messages %}
+                <div class="admin-chat-row {% if message.sender_id == request.user.id %}admin-chat-row-me{% else %}admin-chat-row-other{% endif %}" data-message-id="{{ message.id }}">
+                    <div class="admin-chat-bubble {% if message.sender_id == request.user.id %}admin-chat-bubble-me{% else %}admin-chat-bubble-other{% endif %}">
+                        <div class="admin-chat-bubble-meta">
+                            <span class="admin-chat-bubble-time">{{ message.created_at|date:"h:i A" }}</span>
+                        </div>
+                        <div class="admin-chat-bubble-body">{{ message.body }}</div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="admin-chat-empty text-muted">No messages exchanged yet.</div>
+        {% endif %}
+    </div>
+
+    <div
+        id="admin-chat-closed-notice"
+        class="admin-chat-notice text-muted"
+        style="{% if complaint.status == 'resolved' %}display:block;{% else %}display:none;{% endif %} margin-top: 1rem;"
+    >
+        This complaint is resolved. Chat is closed.
+    </div>
+
+    <div
+        id="admin-chat-composer"
+        class="admin-chat-composer"
+        style="{% if complaint.status == 'resolved' %}display:none;{% else %}display:block;{% endif %}"
+    >
+        {% if complaint.status != 'resolved' %}
+            <form
+                id="admin-chat-form"
+                method="post"
+                class="admin-form"
+                style="display: {% if can_send_admin_message %}block{% else %}none{% endif %}; margin-top: 0;"
+            >
+                {% csrf_token %}
+                <div>
+                    <label for="{{ message_form.body.id_for_label }}">Message to local admin</label>
+                    {{ message_form.body }}
+                    {% if message_form.body.errors %}
+                        <small style="color: #d14350;">{{ message_form.body.errors|striptags }}</small>
+                    {% endif %}
+                </div>
+                <button type="submit" class="admin-btn" style="width: auto; min-width: 120px;">
+                    Send
+                </button>
+            </form>
+
+            <div
+                id="admin-chat-locked-notice"
+                class="admin-chat-notice text-muted"
+                style="display: {% if can_send_admin_message %}none{% else %}block{% endif %}; margin-top: 0; padding-top: 0.75rem;"
+            >
+                Chat is locked until the local admin initiates the conversation.
+            </div>
+        {% endif %}
+    </div>
+
+    <div id="admin-chat-toast" class="admin-chat-toast" style="display:none;"></div>
+</section>
+
+<script>
+    (function() {
+        const pollUrl = "{% url 'local_admin_conversation_poll' complaint.id %}";
+        const markSeenUrl = "{% url 'local_admin_conversation_mark_seen' complaint.id %}";
+
+        const messagesEl = document.getElementById("admin-chat-messages");
+        const badgeEl = document.getElementById("admin-chat-unread-badge");
+        const toastEl = document.getElementById("admin-chat-toast");
+        const composerEl = document.getElementById("admin-chat-composer");
+        const closedNoticeEl = document.getElementById("admin-chat-closed-notice");
+        const formEl = document.getElementById("admin-chat-form");
+        const lockedNoticeEl = document.getElementById("admin-chat-locked-notice");
+
+        let chatClosed = {% if complaint.status == "resolved" %}true{% else %}false{% endif %};
+        let lastLatestId = {{ latest_message_id|default:"0" }};
+
+        function showToast(text) {
+            if (!toastEl) return;
+            toastEl.textContent = text;
+            toastEl.style.display = "block";
+            window.clearTimeout(window.__chatToastTimer);
+            window.__chatToastTimer = window.setTimeout(() => {
+                toastEl.style.display = "none";
+            }, 3500);
+        }
+
+        function escapeText(s) {
+            return (s === null || s === undefined) ? "" : String(s);
+        }
+
+        function renderMessages(messages) {
+            messagesEl.innerHTML = "";
+
+            if (!messages || messages.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "admin-chat-empty text-muted";
+                empty.textContent = "No messages exchanged yet.";
+                messagesEl.appendChild(empty);
+                return;
+            }
+
+            messages.forEach(m => {
+                const row = document.createElement("div");
+                row.className = "admin-chat-row " + (m.from_me ? "admin-chat-row-me" : "admin-chat-row-other");
+                row.dataset.messageId = m.id;
+
+                const bubble = document.createElement("div");
+                bubble.className = "admin-chat-bubble " + (m.from_me ? "admin-chat-bubble-me" : "admin-chat-bubble-other");
+
+                const meta = document.createElement("div");
+                meta.className = "admin-chat-bubble-meta";
+
+                const time = document.createElement("span");
+                time.className = "admin-chat-bubble-time";
+                time.textContent = m.created_at;
+
+                meta.appendChild(time);
+
+                const body = document.createElement("div");
+                body.className = "admin-chat-bubble-body";
+                body.textContent = escapeText(m.body);
+
+                bubble.appendChild(meta);
+                bubble.appendChild(body);
+                row.appendChild(bubble);
+                messagesEl.appendChild(row);
+            });
+        }
+
+        function setComposerLocked(locked) {
+            if (chatClosed) return;
+            if (!composerEl) return;
+
+            if (formEl) formEl.style.display = locked ? "none" : "block";
+            if (lockedNoticeEl) lockedNoticeEl.style.display = locked ? "block" : "none";
+        }
+
+        async function poll() {
+            try {
+                const res = await fetch(pollUrl, { cache: "no-store" });
+                if (!res.ok) return;
+                const data = await res.json();
+
+                if (data.chat_closed) {
+                    chatClosed = true;
+                    if (closedNoticeEl) closedNoticeEl.style.display = "block";
+                    if (composerEl) composerEl.style.display = "none";
+                    showToast("Chat is closed.");
+                    return;
+                }
+
+                if (closedNoticeEl) closedNoticeEl.style.display = "none";
+                if (composerEl) composerEl.style.display = "block";
+
+                const newLatestId = data.latest_message_id || 0;
+                const latestChanged = newLatestId && newLatestId !== lastLatestId;
+
+                // Locked until local admin initiates (no chat messages yet from admin side).
+                const locked = !(data.messages && data.messages.length > 0);
+                setComposerLocked(locked);
+
+                if (latestChanged) {
+                    const hadUnread = data.unread_count && data.unread_count > 0;
+                    if (hadUnread) {
+                        badgeEl.style.display = "inline-block";
+                        badgeEl.textContent = "New message";
+                        showToast("New message received");
+                    }
+
+                    renderMessages(data.messages);
+                    lastLatestId = newLatestId;
+                    badgeEl.style.display = "none";
+
+                    await fetch(markSeenUrl, { cache: "no-store" });
+                }
+            } catch (e) {
+                // ignore polling errors
+            }
+        }
+
+        window.setInterval(poll, 5000);
+    })();
+</script>
+{% endblock %}
+
